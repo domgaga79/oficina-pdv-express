@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Oficina / PDV · Demonstração Saldanha</title>
+<style>
+*{box-sizing:border-box}body{margin:0;--bg:#f1f4f7;--card:white;--ink:#142941;--line:#d5dfe7;--blue:#15588d;--muted:#4d6075;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+body.dark{color-scheme:dark;--bg:#101a26;--card:#192a3b;--ink:#f4f8ff;--muted:#b6cadb;--line:#3a5266;--blue:#86c7ff}
+header,section{background:var(--card);border-bottom:1px solid var(--line)}
+nav,main{max-width:1120px;margin:auto;padding:12px 20px}
+nav,.row,.total,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav img{width:136px;max-height:55px;object-fit:contain;margin-right:auto}
+a{color:var(--blue)}small,p{color:var(--muted)}p{margin:6px 0 18px}
+h1{font-size:clamp(24px,4vw,32px);margin:8px 0}h2{font-size:19px;margin:0 0 14px}
+mark{background:#ffdf77;color:#382500;border-radius:20px;padding:5px 12px;font-weight:650;font-size:14px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+section{padding:20px;border:1px solid var(--line);border-radius:14px;min-width:0}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;color:var(--blue);font-weight:600}button:hover{border-color:var(--blue)}button:disabled{opacity:.55;cursor:default}
+input,select{width:100%;margin:6px 0 12px}.line,.total{justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}
+.line span{flex:1;min-width:120px}.line small{display:block}.total{font-size:21px;font-weight:700}
+.primary{background:#ffca28;color:#302500;border-color:#ffca28}
+#message{display:block;color:var(--blue);margin-top:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}nav,main{padding:10px 12px}section{padding:14px}nav img{width:110px}nav mark{order:4}button{padding:9px}}
+</style>
+<link rel="icon" type="image/png" href="images/icon_saldanha.png?v=191">
+<link rel="apple-touch-icon" href="images/icon_saldanha.png?v=191">
+<style>
+/* BACURI-SCROLLBAR-V1 */
+@media screen {
+ html { overflow-y: scroll; }
+ @supports (scrollbar-gutter: stable) { html { overflow-y: auto; scrollbar-gutter: stable; } }
+}
+</style></head>
+<body><header><nav><img src="images/logo_saldanha.png" alt="Saldanha Autopeças e Serviços"><mark>Demonstração</mark><button id="theme">Tema escuro</button><a href="https://saldanha.bacuridigital.com/modulos/saldanha-oficina-pdv/login.php">Sair</a></nav></header>
+<main><h1>Oficina / PDV</h1><p>Escolha um cliente e adicione peças ou serviços. Os dados são fictícios e a simulação é apagada ao recarregar.</p>
+<div class="grid"><section><h2>Produtos e serviços</h2><label for="query">Buscar no catálogo</label><input id="query" type="search" placeholder="Ex. óleo, filtro ou freio"><div id="list"></div></section>
+<section><h2>Orçamento</h2><label for="client">Cliente e veículo</label><select id="client"><option>Ana Lima · Onix 1.0</option><option>Bruno Dias · Gol 1.6</option><option>Clara Reis · HB20 1.0</option></select>
+<div id="cart"></div><div class="total">Total <output id="sum"></output></div><div class="row"><button id="finish" class="primary">Simular venda</button><button id="clear">Limpar</button></div><output id="message" aria-live="polite"></output></section></div></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const inventory=[['Óleo 5W-30 · 1 L',4290],['Filtro de óleo',2590],['Troca de óleo',4500],['Pastilhas de freio',15990],['Alinhamento',9000],['Filtro de ar',3890],['Balanceamento por roda',2500],['Jogo de velas',11500]];
+const quantities=inventory.map(()=>0);
+const money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function tag(type,value){const node=document.createElement(type);node.textContent=value;return node}
+function button(title,action,label){const node=tag('button',title);node.onclick=action;node.setAttribute('aria-label',label);return node}
+function line(name,price){const row=tag('div','');row.className='line';const item=tag('span',name);item.append(tag('small',money(price)));row.append(item);return row}
+function change(i,d){quantities[i]=Math.max(0,quantities[i]+d);render()}
+function catalog(){
+ const list=el('list');list.replaceChildren();
+ inventory.forEach(([name,price],i)=>{if(!plain(name).includes(plain(el('query').value.trim())))return;
+ const row=line(name,price);row.append(button('+ Adicionar',()=>change(i,1),'Adicionar '+name));list.append(row)});
+ if(!list.childElementCount)list.textContent='Nenhum item encontrado.'
+}
+function render(){
+ const cart=el('cart');cart.replaceChildren();let total=0;el('message').textContent='';
+ quantities.forEach((q,i)=>{if(!q)return;const [name,price]=inventory[i];total+=q*price;
+ const row=line(name,q*price);row.append(button('−',()=>change(i,-1),'Remover uma unidade de '+name),tag('b',q),button('+',()=>change(i,1),'Adicionar uma unidade de '+name));cart.append(row)});
+ if(!total)cart.textContent='Adicione um item para calcular o valor.';
+ el('sum').textContent=money(total);el('finish').disabled=!total;
+}
+el('theme').onclick=()=>{el('theme').textContent=document.body.classList.toggle('dark')?'Tema claro':'Tema escuro'};
+el('query').oninput=catalog;el('client').onchange=render;
+el('clear').onclick=()=>{quantities.fill(0);render()};
+el('finish').onclick=()=>{el('message').textContent='Venda simulada para '+el('client').value+' no valor de '+el('sum').textContent+'. Nenhuma cobrança foi gerada.'};
+catalog();render();
+</script></body></html>
